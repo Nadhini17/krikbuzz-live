@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head><title>Krikbuzz Live</title>
+<style>body{font-family:Arial;background:#0b3d2e;color:white;padding:20px}.card{background:white;color:black;padding:15px;margin:10px 0;border-radius:10px}button{background:green;color:white;padding:8px;border:0}input{padding:8px}</style>
+</head>
+<body>
+<h1>🏏 Krikbuzz Live</h1>
+<div class="card"><h2 id="teams">India vs Australia</h2>
+<h1 id="score">0/0</h1><p>Overs: <span id="overs">0.0</span></p></div>
+
+<div class="card"><h3>Ball by Ball</h3><ul id="feed"></ul></div>
+
+<div class="card"><h3>Prediction</h3>
+<input id="user" placeholder="Your name">
+<input id="pred" placeholder="India will score 180">
+<button onclick="predict()">Submit</button>
+<ul id="board"></ul></div>
+
+<div class="card"><h3>Fan Chat</h3>
+<input id="msg" placeholder="Type message">
+<button onclick="sendChat()">Send</button>
+<ul id="chat"></ul></div>
+
+<div class="card"><h3>Ask the Match AI</h3>
+<input id="q" placeholder="Who will win?">
+<button onclick="ask()">Ask</button><p id="ans"></p></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+socket.on('ball',d=>{
+ document.getElementById('score').innerText=d.match.score+'/'+d.match.wickets;
+ document.getElementById('overs').innerText=d.match.overs;
+ const li=document.createElement('li');li.innerText=d.text;
+ document.getElementById('feed').prepend(li);
+});
+socket.on('chat',m=>{const li=document.createElement('li');li.innerText=m;document.getElementById('chat').append(li);});
+socket.on('leaderboard',list=>{
+ document.getElementById('board').innerHTML=list.map(p=>`<li>${p.user}: ${p.prediction} (${p.points} pts)</li>`).join('');
+});
+function sendChat(){socket.emit('chat',document.getElementById('msg').value);}
+async function predict(){await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:document.getElementById('user').value,prediction:document.getElementById('pred').value})});}
+async function ask(){const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:document.getElementById('q').value})});const d=await r.json();document.getElementById('ans').innerText=d.answer;}
+</script>
+</body></html>
